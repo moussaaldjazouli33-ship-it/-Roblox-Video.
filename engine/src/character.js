@@ -65,6 +65,24 @@ function faceTexture(kind) {
         brow(62, 90, 110, 104); brow(146, 104, 194, 90);
         mouth(() => { ctx.moveTo(110, 186); ctx.lineTo(148, 184); ctx.stroke(); });
         break;
+      case 'laugh':
+        ctx.strokeStyle = '#2a1712'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(70, 124); ctx.lineTo(88, 108); ctx.lineTo(106, 124); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(150, 124); ctx.lineTo(168, 108); ctx.lineTo(186, 124); ctx.stroke();
+        ctx.fillStyle = '#3b1513'; ctx.beginPath(); ctx.moveTo(92, 160); ctx.quadraticCurveTo(128, 236, 164, 160); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(100, 160, 56, 10);
+        ctx.fillStyle = '#e0605a'; ctx.beginPath(); ctx.ellipse(128, 196, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'smirk':
+        eye(88, 120, 17, 15); eye(168, 120, 17, 15);
+        brow(66, 92, 106, 96); brow(150, 88, 190, 80);
+        mouth(() => { ctx.moveTo(106, 186); ctx.quadraticCurveTo(140, 190, 160, 172); ctx.stroke(); });
+        break;
+      case 'cheer':
+        eye(88, 116, 18, 24); eye(168, 116, 18, 24);
+        brow(66, 76, 106, 72); brow(150, 72, 190, 76);
+        ctx.fillStyle = '#3b1513'; ctx.beginPath(); ctx.moveTo(98, 166); ctx.quadraticCurveTo(128, 222, 158, 166); ctx.closePath(); ctx.fill();
+        break;
       case 'baby':
         ctx.strokeStyle = '#2a1712'; ctx.lineWidth = 6; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(88, 124, 16, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
