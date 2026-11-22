@@ -87,9 +87,17 @@ export function buildLiving(scene) {
   const X = Q.living, g = new THREE.Group(); scene.add(g);
   const floor = canvasTex(THREE, 256, 256, (ctx, w, h) => { for (let i = 0; i < 8; i++) { ctx.fillStyle = ['#8a5a3a', '#7d5033', '#946343'][i % 3]; ctx.fillRect(0, i * 32, w, 32); ctx.fillStyle = 'rgba(40,20,10,0.4)'; ctx.fillRect(0, i * 32, w, 2); } }, { repeat: [6, 6] });
   box(g, 40, 0.4, 30, std('#ffffff', 0.6, 0, { map: floor }), X, -0.2, 0, false);
-  const wall = std('#3d3a5c', 0.9);
+  // warm peach panelled walls like the reference
+  const panelTex = canvasTex(THREE, 256, 256, (ctx, w, h) => { ctx.fillStyle = '#f2c79c'; ctx.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 64) { ctx.fillStyle = '#f8d9b6'; ctx.fillRect(x + 4, 0, 10, h); ctx.fillStyle = 'rgba(150,90,50,0.18)'; ctx.fillRect(x + 14, 0, 3, h); } }, { repeat: [6, 2] });
+  const wall = std('#ffffff', 0.9, 0, { map: panelTex });
   box(g, 40, 16, 1, wall, X, 8, -14); box(g, 1, 16, 30, wall, X - 20, 8, 0); box(g, 1, 16, 30, wall, X + 20, 8, 0);
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(7, 40), std('#6a3d8f', 1)); rug.rotation.x = -Math.PI / 2; rug.position.set(X, 0.02, -1); g.add(rug);
+  box(g, 42, 0.6, 32, std('#fbe3c6', 0.9), X, 16.2, 0, false);
+  box(g, 40, 16, 1, wall, X, 8, 15, false);
+  box(g, 40, 0.8, 1.2, std('#c98a55', 0.7), X, 0.4, -13.5); box(g, 40, 0.5, 1.2, std('#fbe3c6', 0.7), X, 15.6, -13.5);
+  // yellow painting with a white sun + orange-lit window
+  box(g, 6.4, 5.2, 0.3, std('#6b3d1f', 0.7), X - 11, 9.5, -13.4); box(g, 5.6, 4.4, 0.35, std('#f5b81c', 0.8), X - 11, 9.5, -13.3);
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 28), std('#fffbea', 0.8)); sunDisc.position.set(X - 11, 9.5, -13.1); g.add(sunDisc);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(10, 48), std('#7a2ad6', 1)); rug.rotation.x = -Math.PI / 2; rug.position.set(X, 0.02, -1); g.add(rug);
   // big TV on a low cabinet + console box
   box(g, 14, 2, 3, std('#1f1f26', 0.5), X, 1, -12.2);
   rbox(g, 14.6, 8.4, 0.5, 0.1, std('#0b0b0f', 0.3, 0.5), X, 7, -12.9);
@@ -98,16 +106,19 @@ export function buildLiving(scene) {
   const tvLight = new THREE.PointLight('#7a8cff', 40, 40, 1.2); tvLight.position.set(X, 6, -9); g.add(tvLight);
   rbox(g, 2.4, 0.9, 1.8, 0.15, std('#f2f2f2', 0.3), X + 5, 2.45, -12); const strip = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: '#3a86ff', toneMapped: false })); strip.position.set(X + 5, 2.45, -11.1); g.add(strip);
   // couch facing the TV
-  const fab = std('#c0392b', 0.95);
+  const fab = std('#e0302a', 0.85);
   rbox(g, 14, 1.4, 4.5, 0.3, fab, X, 0.9, 4); rbox(g, 14, 3.4, 1.2, 0.3, fab, X, 2.6, 6.0); rbox(g, 1.3, 2.4, 4.6, 0.3, fab, X - 7.3, 1.6, 4); rbox(g, 1.3, 2.4, 4.6, 0.3, fab, X + 7.3, 1.6, 4);
-  for (let i = -1; i <= 1; i++) rbox(g, 4.4, 0.6, 3.8, 0.25, std('#d94a3a', 0.95), X + i * 4.5, 1.85, 3.8);
+  for (let i = -1; i <= 1; i++) { rbox(g, 4.4, 0.7, 3.8, 0.25, std('#fbf3ee', 0.8), X + i * 4.5, 1.9, 3.8); rbox(g, 4.2, 2.6, 0.9, 0.25, std('#fbf3ee', 0.8), X + i * 4.5, 3.4, 5.2); }
   // lamp, plant, snacks, window with night
   box(g, 0.2, 7, 0.2, std('#222'), X - 16, 3.5, -10); const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.3, 1.4, 16, 1, true), std('#f3e1b5', 0.9, 0, { side: THREE.DoubleSide })); shade.position.set(X - 16, 7.4, -10); g.add(shade);
-  const lamp = new THREE.PointLight('#ffcf8a', 30, 22, 1.5); lamp.position.set(X - 16, 7, -10); g.add(lamp);
-  rbox(g, 4, 1.6, 2.4, 0.2, std('#5a3a24', 0.6), X, 0.8, -0.5);
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.7, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std('#ffffff', 0.4)); bowl.position.set(X - 0.8, 2.3, -0.5); bowl.rotation.x = Math.PI; g.add(bowl);
-  for (let i = 0; i < 12; i++) { const p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), std('#ffd87a', 0.9)); p.position.set(X - 0.8 + Math.cos(i) * 0.4, 2.35 + (i % 3) * 0.08, -0.5 + Math.sin(i) * 0.4); g.add(p); }
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(6, 5), new THREE.MeshBasicMaterial({ color: '#141a3a' })); win.position.set(X + 13, 9, -13.45); g.add(win);
+  const lamp = new THREE.PointLight('#ffcf8a', 60, 28, 1.4); lamp.position.set(X - 16, 7, -10); g.add(lamp);
+  rbox(g, 6, 0.35, 3.2, 0.08, std('#e98a3c', 0.55), X, 2.05, -0.5); for (const [lx, lz] of [[-2.6, -1.8], [2.6, -1.8], [-2.6, 0.8], [2.6, 0.8]]) box(g, 0.35, 1.9, 0.35, std('#d9782e', 0.6), X + lx, 0.95, -0.5 + lz + (lz > 0 ? -0.1 : 0.1));
+  for (const [cx, c] of [[1.4, '#e8231f'], [2.4, '#1f5fe8']]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.32, 0.9, 16), std(c, 0.5)); cup.position.set(X + cx, 2.67, -0.3); cup.castShadow = true; g.add(cup); }
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.7, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std('#ffffff', 0.4)); bowl.position.set(X - 1.2, 2.75, -0.5); bowl.rotation.x = Math.PI; g.add(bowl);
+  for (let i = 0; i < 12; i++) { const p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), std('#ffd87a', 0.9)); p.position.set(X - 1.2 + Math.cos(i) * 0.4, 2.8 + (i % 3) * 0.08, -0.5 + Math.sin(i) * 0.4); g.add(p); }
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(7, 5.5), new THREE.MeshBasicMaterial({ color: '#ff8a2a', toneMapped: false })); win.position.set(X + 12, 9, -13.45); g.add(win);
+  for (const [w, h, x, y] of [[7.8, 0.45, 12, 6.05], [7.8, 0.45, 12, 11.95], [0.45, 6.4, 8.1, 9], [0.45, 6.4, 15.9, 9], [0.35, 5.5, 12, 9]]) box(g, w, h, 0.4, std('#fafafa', 0.6), X + x, y, -13.3);
+  const sunIn = new THREE.DirectionalLight('#ffd2a0', 1.6); sunIn.position.set(X + 12, 12, -10); sunIn.target.position.set(X, 0, 4); sunIn.castShadow = true; sunIn.shadow.mapSize.set(1024, 1024); Object.assign(sunIn.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); g.add(sunIn); g.add(sunIn.target);
   const paint = tvPainter(c.getContext('2d'), tex, tvLight);
   return { group: g, X, update(t, mode = 'game') { paint(t, mode); strip.material.color.set(mode === 'game' ? '#3a86ff' : mode === 'down' ? '#ff2a2a' : '#222'); } };
 }
@@ -119,6 +130,8 @@ export function buildBed(scene) {
   box(g, 34, 0.4, 28, std('#ffffff', 0.9, 0, { map: floor }), X, -0.2, 0, false);
   const wallM = std('#f0d9b5', 0.9);
   box(g, 34, 16, 1, wallM, X, 8, -14); box(g, 1, 16, 28, wallM, X - 17, 8, 0); box(g, 1, 16, 28, wallM, X + 17, 8, 0);
+  box(g, 36, 0.6, 30, std('#fff3e2', 0.9), X, 16.2, 0, false);
+  box(g, 34, 16, 1, wallM, X, 8, 14, false);
   // window with a sky that can go from night to dawn
   const skyMat = new THREE.MeshBasicMaterial({ color: '#141a3a' });
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(7, 5.5), skyMat); sky.position.set(X + 8, 9, -13.45); g.add(sky);
@@ -151,6 +164,38 @@ export function buildBed(scene) {
       const smk = opts.smoke ?? 0;
       smoke.forEach(([p, ph]) => { const k = (t * 0.8 + ph) % 1; p.visible = smk > 0; p.position.set(X - 4 + Math.sin(ph * 30) * 0.4 * k, 4.2 + k * 3.5, -11.2 + k * 0.4); p.scale.setScalar(0.4 + k * 1.6); p.material.opacity = 0.35 * smk * Math.sin(k * Math.PI); });
       if (opts.coins) coinFx(t, [X - 2, 0, -5], 16, 1); else coinFx(-999, [X, -50, 0], 1, 0);
+    },
+  };
+}
+
+// ------------------------------------------------------------------ obby world (lava + floating blocks + coins), like a real Roblox game
+export function buildObby(scene) {
+  const X = 14000, g = new THREE.Group(); scene.add(g);
+  const lavaTex = canvasTex(THREE, 256, 256, (ctx, w, h) => { const r = rng(9); ctx.fillStyle = '#ff4a1c'; ctx.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { ctx.fillStyle = r() < 0.5 ? '#ffb02e' : '#ff7a22'; ctx.beginPath(); ctx.ellipse(r() * w, r() * h, 4 + r() * 10, 3 + r() * 6, 0, 0, 7); ctx.fill(); } }, { repeat: [24, 24] });
+  const lava = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: lavaTex, emissive: '#ff5a1a', emissiveMap: lavaTex, emissiveIntensity: 0.9, roughness: 0.6 }));
+  lava.rotation.x = -Math.PI / 2; lava.position.set(X, -2, -60); g.add(lava);
+  const cols = ['#e8231f', '#1f5fe8', '#2fbf3a', '#f5c518', '#ff7a1a', '#8a3ad6', '#18c8d8', '#f2f2f2'];
+  const blocks = []; const r = rng(4);
+  // a winding path of platforms going away from camera
+  for (let i = 0; i < 26; i++) {
+    const z = 6 - i * 5.2, x = Math.sin(i * 0.9) * 7 + (r() - 0.5) * 3, y = 0 + Math.sin(i * 0.5) * 1.5 + i * 0.35;
+    const w = 3 + r() * 4, d = 2.5 + r() * 2.5;
+    const b = rbox(g, w, 1.2, d, 0.12, std(cols[i % cols.length], 0.45), X + x, y, z); blocks.push([b, y, r() * 6, i % 5 === 3]);
+  }
+  const big = rbox(g, 12, 2, 9, 0.2, std('#1f5fe8', 0.45), X - 2, -1, 14); const big2 = rbox(g, 9, 2, 7, 0.2, std('#e8231f', 0.45), X + 6, -0.6, 4);
+  // spinning bar obstacle
+  const spinner = new THREE.Group(); spinner.position.set(X - 6, 2.2, -8); g.add(spinner); rbox(spinner, 9, 0.4, 0.6, 0.1, std('#151515', 0.4), 0, 0.9, 0); box(spinner, 0.6, 1.4, 0.6, std('#888', 0.3, 0.7), 0, 0, 0); rbox(g, 4, 1.2, 4, 0.12, std('#f5c518', 0.45), X - 6, 1.0, -8);
+  // coins
+  const coinMat = new THREE.MeshStandardMaterial({ color: '#ffc21a', metalness: 0.85, roughness: 0.25, emissive: '#7a5200', emissiveIntensity: 0.35 });
+  const coinList = []; for (let i = 0; i < 18; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 24), coinMat); c.rotation.z = Math.PI / 2; const b = blocks[(i * 3 + 1) % blocks.length][0]; c.position.set(b.position.x + (r() - 0.5) * 2, b.position.y + 2, b.position.z); g.add(c); coinList.push(c); }
+  const sunO = new THREE.DirectionalLight('#fff4e0', 2.4); sunO.position.set(X + 20, 40, 20); sunO.target.position.set(X, 0, -20); sunO.castShadow = true; sunO.shadow.mapSize.set(2048, 2048); Object.assign(sunO.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 150 }); g.add(sunO); g.add(sunO.target);
+  return {
+    group: g, X, blocks,
+    top: (i) => { const b = blocks[i][0]; return [b.position.x, b.position.y + 0.6, b.position.z]; },
+    update(t) {
+      lavaTex.offset.set(t * 0.02, t * 0.015);
+      blocks.forEach(([b, y, ph, mover]) => { if (mover) b.position.y = y + Math.sin(t * 1.6 + ph) * 1.2; });
+      spinner.rotation.y = t * 2.2; coinList.forEach((c, i) => { c.rotation.y = t * 3 + i; });
     },
   };
 }

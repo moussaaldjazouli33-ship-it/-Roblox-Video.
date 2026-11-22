@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { npcSpec } from '../character.js';
 import { P, buildYard, partyHat } from '../sets_party.js';
-import { Q, buildLiving, buildBed, controller, laptop, cat } from '../sets_console.js';
+import { Q, buildLiving, buildBed, buildObby, controller, laptop, cat } from '../sets_console.js';
 import { clamp, smooth, easeInOut, easeOut, easeIn, lerp, noise1 } from '../util.js';
 
 const BOY = { skin: '#c68b5e', shirt: '#ff7a1a', shirtAccent: '#ff7a1a', pants: '#2b4a8b', shoes: '#f2f2f2', hair: '#151515', hood: false, face: 'neutral', seed: 31 };
 const KEVIN = { skin: '#f1c9a5', shirt: '#2ecc71', shirtAccent: '#2ecc71', pants: '#3b3b3b', shoes: '#222', hair: '#e2b84a', hood: false, face: 'neutral', seed: 32 };
 const LINDA = { skin: '#e0ac7e', shirt: '#9b59b6', shirtAccent: '#9b59b6', pants: '#222', shoes: '#f2f2f2', hair: '#4a2a1a', hood: false, face: 'smile', seed: 33 };
-const GRANNY = { skin: '#f3d2b3', shirt: '#f39ac0', shirtAccent: '#f39ac0', pants: '#7a6a8a', shoes: '#5a3a2a', hair: '#dcdcdc', hood: false, face: 'smile', seed: 34 };
+const GRANNY = { skin: '#f3d2b3', shirt: '#9b30d9', shirtAccent: '#9b30d9', pants: '#9b30d9', shoes: '#5a3a2a', hair: '#c9b3e0', hood: false, face: 'smile', seed: 34 };
 
 let boy, kevin, linda, granny, guests = [], sets = {}, yardWins = [], ctrl = new Map(), flyPad, grannyLap, cats = [], catEars;
 const FWD = Math.PI;
@@ -35,10 +35,11 @@ export default {
     const hm = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 });
     const lh = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.9, 0.4), hm(LINDA.hair)); lh.position.set(0, 0.25, -0.62); linda.neck.add(lh);
     const bun = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), hm(GRANNY.hair)); bun.position.set(0, 1.45, -0.35); granny.neck.add(bun);
-    const gl = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), new THREE.MeshStandardMaterial({ color: '#222' })); gl.position.set(-0.26, 0.72, 0.62); granny.neck.add(gl); const g2 = gl.clone(); g2.position.x = 0.26; granny.neck.add(g2);
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.7, 1.9, 24), new THREE.MeshStandardMaterial({ color: '#8a26c9', roughness: 0.8 })); skirt.position.y = -0.7; skirt.castShadow = true; granny.hips.add(skirt);
+    const gl = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.05, 8, 18), new THREE.MeshStandardMaterial({ color: '#222' })); gl.position.set(-0.26, 0.72, 0.62); granny.neck.add(gl); const g2 = gl.clone(); g2.position.x = 0.26; granny.neck.add(g2);
     catEars = new THREE.Group(); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 4), hm('#ff9ec7')); e.position.set(s * 0.42, 1.55, 0); catEars.add(e); } granny.neck.add(catEars);
     for (let i = 0; i < 12; i++) guests.push(makeCharacter(scene, npcSpec(i)));
-    sets.yard = buildYard(scene); sets.living = buildLiving(scene); sets.bed = buildBed(scene);
+    sets.yard = buildYard(scene); sets.living = buildLiving(scene); sets.bed = buildBed(scene); sets.obby = buildObby(scene);
     flyPad = controller(); scene.add(flyPad);
     grannyLap = laptop(false); grannyLap.scale.setScalar(0.8); scene.add(grannyLap);
     for (const c of ['#f2a541', '#2b2b2b', '#f2f2f2', '#b0b0b0']) { const k = cat(c); scene.add(k); cats.push(k); }
@@ -47,7 +48,8 @@ export default {
       night: world.moods.night,
       suburb: { top: '#0e0b26', mid: '#241a4a', hor: '#4a2f6a', fog: '#1a1436', fogNear: 40, fogFar: 220, sun: '#8a90ff', sunI: 0.5, hemiSky: '#8f88d8', hemiGround: '#1a1426', hemiI: 0.85, lamp: 2, exposure: 1.08 },
       storm: { top: '#05050a', mid: '#12142a', hor: '#262a44', fog: '#10121e', fogNear: 25, fogFar: 160, sun: '#aab4ff', sunI: 0.3, hemiSky: '#4a4f7a', hemiGround: '#08080c', hemiI: 0.45, lamp: 1, exposure: 0.95 },
-      indoor: { top: '#000', mid: '#000', hor: '#000', fog: '#141220', fogNear: 40, fogFar: 120, sun: '#fff', sunI: 0, hemiSky: '#a99ad8', hemiGround: '#2a2030', hemiI: 0.6, lamp: 0, exposure: 1.05 },
+      indoor: { top: '#000', mid: '#000', hor: '#000', fog: '#f0c8a0', fogNear: 60, fogFar: 160, sun: '#fff', sunI: 0, hemiSky: '#fff1e0', hemiGround: '#c0804e', hemiI: 1.55, lamp: 0, exposure: 1.05 },
+      obby: { top: '#3f86e6', mid: '#86c0f5', hor: '#d6ecff', fog: '#cfe6ff', fogNear: 60, fogFar: 230, sun: '#fff4e0', sunI: 0, hemiSky: '#eaf5ff', hemiGround: '#ff8a4a', hemiI: 1.4, lamp: 0, exposure: 1.05 },
       bedroom: { top: '#000', mid: '#000', hor: '#000', fog: '#2a2a3a', fogNear: 40, fogFar: 120, sun: '#fff', sunI: 0, hemiSky: '#fff0e0', hemiGround: '#6a5040', hemiI: 1.0, lamp: 0, exposure: 1.0 },
     });
   },
@@ -63,6 +65,7 @@ export default {
     shot.act && shot.act(t - shot.start, t, st);
     if (shot.set === 'living') sets.living.update(t, st.tv);
     if (shot.set === 'bed') sets.bed.update(t, st.bed);
+    if (shot.set === 'obby') sets.obby.update(t);
     if (shot.set === 'yard') {
       sets.yard.update(t, st.party);
       yardWins.forEach((w, i) => {
@@ -93,6 +96,16 @@ function shots() {
   const couchGamers = (t, who = [kevin, linda], face = 'determined') => who.forEach((c, i) => { sitCouch(c, L - 4.5 + i * 4.5); c.setFace(face); c.pose({ t, sit: 1 }); pads(c); gaming(c, t, 1, i * 2); });
   const deskBoy = (t, face = 'smile') => { place(boy, B - 4, 1.25, -7.6, 0); boy.setFace(face); boy.pose({ t, sit: 1 }); typing(boy, t); };
   const deskCam = (a = 0) => [B - 1.6 + a, 5.6, -12.4];
+  const OB = () => sets.obby; const OB_X = () => 14000;
+  // hop from platform to platform along the obby path; returns the jumper position
+  const hop = (ch, t, i0, rate = 1.6, face = 'cheer', ph = 0) => {
+    const k = i0 + t * rate + ph; const a = Math.floor(k), f = k - a; const A = OB().top(a % 26), Bp = OB().top((a + 1) % 26);
+    const air = Math.sin(f * Math.PI) * 3.2; const x = lerp(A[0], Bp[0], f), y = lerp(A[1], Bp[1], f) + air, z = lerp(A[2], Bp[2], f);
+    place(ch, x, y, z); faceTo(ch, Bp[0], Bp[2]); ch.setFace(face);
+    ch.pose({ t, run: air > 0.4 ? 0 : 1, phase: t * 12 });
+    if (air > 0.4) { ch.armL.pivot.rotation.set(-2.9, 0, -0.35); ch.armR.pivot.rotation.set(-2.9, 0, 0.35); ch.legL.pivot.rotation.x = -0.8; ch.legR.pivot.rotation.x = 0.3; ch.legL.knee.rotation.x = 0.9; }
+    return [x, y, z];
+  };
 
   // 0.00 "In this town,"  — night suburb, every window glowing with TV light
   add(0, 1.0, 'yard', 'suburb', cam([Y + 30, 52, 90], [Y, 4, -18], [Y + 18, 38, 70], [Y, 4, -18], 56, 54, { ease: easeOut }), (lt, t, st) => { st.wins = 'tv'; });
@@ -108,13 +121,13 @@ function shots() {
   laughCut(4.08, 4.38, ['g0'], [L + 5, 5.0, -0.6], [L + 4.5, 4.7, 4]);
   laughCut(4.38, 5.25, ['kevin', 'linda', 'g0'], [L, 6, -6.5], [L, 4.2, 4]);
   // 5.27 "I play Roblox."
-  add(5.25, 6.5, 'bed', 'bedroom', cam(deskCam(1.2), [B - 4, 5, -7.6], deskCam(0.2), [B - 4, 5, -7.6], 40), (lt, t) => deskBoy(t, 'smile'));
+  add(5.25, 6.5, 'obby', 'obby', cam((t) => { const p = OB().top(Math.floor(1 + (t - 5.25) * 1.6)); return [p[0] + 7, p[1] + 3, p[2] + 9]; }, (t) => { const p = OB().top(Math.floor(2 + (t - 5.25) * 1.6)); return [p[0], p[1] + 3, p[2]]; }, undefined, undefined, 50, 46, { shake: 0.06 }), (lt, t) => { hop(boy, lt, 1); });
   // 6.66 "Tell me in the comments:" — he turns to us
   add(6.5, 7.62, 'bed', 'bedroom', cam([B + 1.5, 5.6, -7.2], [B - 4, 4.9, -7.6], [B + 0.2, 5.3, -7.4], [B - 4, 4.95, -7.6], 38),
     (lt, t) => { deskBoy(t, 'smirk'); boy.root.rotation.y = lerp(0, -Math.PI / 2, easeInOut(clamp(lt / 0.5))); });
   // 7.65 "PS5 …" / 8.45 "… or Roblox?"
   add(7.62, 8.45, 'living', 'indoor', cam([L - 2, 4.8, -2], [L - 4.5, 4.4, 4], [L - 2.6, 4.7, -1], [L - 4.5, 4.4, 4], 40), (lt, t) => couchGamers(t, [kevin]));
-  add(8.45, 9.6, 'bed', 'bedroom', cam(deskCam(0.6), [B - 4, 4.4, -9], deskCam(-0.4), [B - 4, 4.6, -9], 44), (lt, t) => deskBoy(t, 'cheer'));
+  add(8.45, 9.6, 'obby', 'obby', cam([OB_X() + 3, 3, 20], [OB_X(), 4, 8], [OB_X() + 2, 3.5, 17], [OB_X() + 1, 4.5, 5], 54), (lt, t) => { const k = clamp(lt / 1.1); place(boy, OB_X() - 2 + k * 6, Math.sin(k * Math.PI) * 3.2, 14 - k * 9); boy.setFace('cheer'); boy.root.rotation.y = Math.PI * 0.85; boy.pose({ t }); boy.armL.pivot.rotation.set(-2.9, 0, -0.4); boy.armR.pivot.rotation.set(-2.9, 0, 0.4); boy.legL.pivot.rotation.x = -0.9; boy.legL.knee.rotation.x = 1; });
   // 9.65 "Which one would you choose?" — shrug to camera
   add(9.6, 11.05, 'bed', 'bedroom', cam([B + 0.4, 5.2, -7.4], [B - 4, 4.9, -7.6], [B - 0.4, 5.1, -7.5], [B - 4, 4.9, -7.6], 36),
     (lt, t) => { place(boy, B - 4, 1.25, -7.6, -Math.PI / 2); boy.setFace('smirk'); boy.pose({ t, sit: 1, headYaw: Math.sin(lt * 2) * 0.15 }); const s = ramp(lt, 0.2, 0.5); boy.armL.pivot.rotation.set(-0.9 * s, 0, 0.9 * s); boy.armR.pivot.rotation.set(-0.9 * s, 0, -0.9 * s); boy.armL.knee.rotation.x = -1.4 * s; boy.armR.knee.rotation.x = -1.4 * s; });
@@ -136,7 +149,8 @@ function shots() {
   add(22.35, 24.8, 'bed', 'bedroom', cam([B + 2, 5, -2], [B - 4, 4.6, -8.6], [B + 1, 4.8, -3.5], [B - 4, 4.6, -8.6], 42),
     (lt, t, st) => { place(boy, B - 4, 0, -8.3, 0); boy.setFace('worried'); boy.pose({ t, crouch: 0.3 + Math.sin(t * 9) * 0.05, reach: 1 }); boy.torso.rotation.z = Math.sin(t * 8) * 0.06; const lap = sets.bed.laptop; lap.position.y = 3.4 + Math.max(0, Math.sin(lt * 3)) * 0.35; lap.rotation.z = Math.sin(t * 10) * 0.04; st.bed = { smoke: 0.3 }; }, { after: () => {} });
   // 24.81 "But hey," 25.65 "it runs and I can play for free"
-  add(24.8, 28.55, 'bed', 'bedroom', cam(deskCam(1.5), [B - 4, 5, -7.6], deskCam(-0.8), [B - 4, 5, -7.6], 40, 36),
+  add(26.4, 28.55, 'obby', 'obby', cam((t) => { const p = OB().top(Math.floor(5 + (t - 26.4) * 1.8)); return [p[0] - 8, p[1] + 4, p[2] + 7]; }, (t) => { const p = OB().top(Math.floor(6 + (t - 26.4) * 1.8)); return [p[0], p[1] + 2.5, p[2]]; }, undefined, undefined, 50, 48, { shake: 0.06 }), (lt, t) => { hop(boy, lt, 5, 1.8); });
+  add(24.8, 26.4, 'bed', 'bedroom', cam(deskCam(1.5), [B - 4, 5, -7.6], deskCam(-0.8), [B - 4, 5, -7.6], 40, 36),
     (lt, t, st) => { sets.bed.laptop.position.y = 3.4; sets.bed.laptop.rotation.z = 0; deskBoy(t, lt > 0.6 ? 'cheer' : 'smile'); if (lt > 2.2) { boy.armR.pivot.rotation.set(-2.4, 0, -0.2); boy.armR.knee.rotation.x = -0.3; } });
   // 28.61 "Then disaster struck." — lightning over the town
   add(28.55, 30.2, 'yard', 'storm', cam([Y, 34, 40], [Y, 6, -20], [Y + 2, 30, 34], [Y, 5, -22], 52, 52, { impact: { at: 28.62, dur: 0.8, amt: 0.35 } }), (lt, t, st) => { st.wins = 'tv'; });
@@ -174,7 +188,7 @@ function shots() {
   add(44.5, 46.5, 'bed', 'bedroom', cam([B + 0.5, 6.4, -12.6], [B - 4, 4.6, -6.5], [B - 1, 6.0, -12.7], [B - 4, 4.6, -6.5], 48),
     (lt, t, st) => { st.bed = { dawn: 1 }; deskBoy(t, 'cheer'); [[kevin, -6.2, -7.4], [linda, -1.8, -7.4], [granny, -4, -5.4]].forEach(([c, x, z], i) => { place(c, B + x, 0, z); faceTo(c, B - 4, -10.6); cheer(c, t, i * 1.4); }); });
   // 46.55 "So I got our whole town into Roblox" — every window glows with game colours
-  add(46.5, 48.85, 'yard', 'suburb', cam([Y + 50, 30, 50], [Y, 6, -22], [Y + 20, 22, 44], [Y - 10, 6, -24], 48), (lt, t, st) => { st.wins = (i) => (lt * 10 > i ? 'game' : 'tv'); });
+  add(46.5, 48.85, 'obby', 'obby', cam([OB_X() + 22, 22, 26], [OB_X(), 4, -20], [OB_X() + 12, 16, 20], [OB_X() - 2, 5, -24], 52), (lt, t) => { [boy, kevin, linda, granny, ...guests].forEach((c, i) => hop(c, lt, (i * 2) % 20, 1.4, i % 2 ? 'cheer' : 'smile', i * 0.37)); });
   // 49.00 "When the servers came back, nobody left." — TV back on, couch empty
   add(48.85, 51.85, 'living', 'indoor', cam([L + 6, 7, 10], [L, 5, -6], [L + 2, 6, 6], [L, 6, -10], 46),
     (lt, t, st) => { st.tv = lt < 0.5 ? 'down' : 'game'; flyPad.visible = true; flyPad.position.set(L + 2, 0.15, 1.2); flyPad.rotation.set(0, 0.7, 0); });
