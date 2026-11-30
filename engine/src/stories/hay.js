@@ -12,7 +12,9 @@ const GRANNY = { skin: '#f3d2b3', shirt: '#9b30d9', shirtAccent: '#9b30d9', pant
 const BOY = { skin: '#c68b5e', shirt: '#ff7a1a', shirtAccent: '#ff7a1a', pants: '#2b4a8b', shoes: '#f2f2f2', hair: '#151515', hood: false, face: 'neutral', seed: 31 };
 const KEVIN = { skin: '#f1c9a5', shirt: '#2ecc71', shirtAccent: '#2ecc71', pants: '#3b3b3b', shoes: '#222', hair: '#e2b84a', hood: false, face: 'neutral', seed: 32 };
 
-let g, fx = [], folk = [], granny, boy, kevin, needle, needleGlow, sparkles, scale, beam, panA, panB, tunnel, shovels = [];
+export const refs = {};
+export { std, rbox, place, faceTo, strawTex, strawField, flyingStraws, house, cloud, shovel, H };
+let mound, moundStraws, g, fx = [], folk = [], granny, boy, kevin, needle, needleGlow, sparkles, scale, beam, panA, panB, tunnel, shovels = [];
 function place(ch, x, y, z, ry = 0) { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.set(0, ry, 0); }
 function faceTo(ch, x, z) { const p = ch.root.position; ch.root.rotation.y = Math.atan2(-(x - p.x), -(z - p.z)); }
 
@@ -54,9 +56,9 @@ export default {
     const grass = canvasTex(THREE, 256, 256, (ctx, w, h) => { const r = rng(2); ctx.fillStyle = '#6cc34a'; ctx.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { ctx.fillStyle = r() < 0.5 ? 'rgba(40,110,30,0.35)' : 'rgba(170,230,110,0.3)'; ctx.fillRect(r() * w, r() * h, 1.5, 4); } }, { repeat: [60, 60] });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), std('#ffffff', 1, 0, { map: grass })); ground.rotation.x = -Math.PI / 2; ground.position.set(H, 0, 0); ground.receiveShadow = true; g.add(ground);
     const hayFloor = new THREE.Mesh(new THREE.CircleGeometry(95, 64), std('#ffffff', 1, 0, { map: strawTex('#e5b13c', 2600, 7, [14, 14]) })); hayFloor.rotation.x = -Math.PI / 2; hayFloor.position.set(H, 0.05, -120); hayFloor.receiveShadow = true; g.add(hayFloor);
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(70, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), std('#ffffff', 0.95, 0, { map: strawTex('#e2ad38', 3200, 5, [10, 5]) }));
+    mound = new THREE.Mesh(new THREE.SphereGeometry(70, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), std('#ffffff', 0.95, 0, { map: strawTex('#e2ad38', 3200, 5, [10, 5]) }));
     mound.scale.set(1, 0.95, 1); mound.position.set(H, 0, -120); mound.castShadow = true; mound.receiveShadow = true; g.add(mound);
-    strawField(g, 2500, (r) => { const a = r() * Math.PI * 2, el = r() * 1.45; const R = 70; const p = [H + Math.cos(a) * Math.cos(el) * R, Math.sin(el) * R * 0.95, -120 + Math.sin(a) * Math.cos(el) * R]; return { pos: p, rot: [Math.cos(a) * (0.6 + r()), r() * 3, Math.sin(a) * (0.6 + r())] }; }, 11, 3.2);
+    moundStraws = strawField(g, 2500, (r) => { const a = r() * Math.PI * 2, el = r() * 1.45; const R = 70; const p = [H + Math.cos(a) * Math.cos(el) * R, Math.sin(el) * R * 0.95, -120 + Math.sin(a) * Math.cos(el) * R]; return { pos: p, rot: [Math.cos(a) * (0.6 + r()), r() * 3, Math.sin(a) * (0.6 + r())] }; }, 11, 3.2);
     strawField(g, 900, (r) => ({ pos: [H + (r() - 0.5) * 70, 0.05, -40 + (r() - 0.5) * 30], rot: [Math.PI / 2 + (r() - 0.5) * 0.3, r() * 6, 0] }), 12, 1.4);
     const cols = ['#ff6b6b', '#4dabf7', '#ffd43b', '#69db7c', '#b197fc', '#ffa94d', '#f783ac'], roofs = ['#c0392b', '#1f5fe8', '#8a3ad6', '#e8231f', '#2f9e44'];
     const r = rng(8); for (let i = 0; i < 34; i++) { const row = Math.floor(i / 9); house(g, H - 48 + (i % 9) * 12 + (row % 2) * 5 + (r() - 0.5) * 3, -20 + row * 13 + (r() - 0.5) * 3, cols[i % 7], roofs[i % 5], 0.9 + r() * 0.3); }
@@ -105,6 +107,7 @@ export default {
       hayIn: { top: '#000', mid: '#000', hor: '#000', fog: '#5a3a10', fogNear: 20, fogFar: 110, sun: '#ffcf6a', sunI: 0, hemiSky: '#ffd27a', hemiGround: '#5a3a10', hemiI: 0.7, lamp: 0, exposure: 1.05 },
     });
     world.sunOffset.set(40, 90, 60);
+    Object.assign(refs, { g, mound, moundStraws, granny, boy, kevin, folk, shovels, needle, tunnel, beam, panA, panB, fx, sparkles, needleGlow });
   },
   update(t, ctx, shot) {
     const { world, renderer } = ctx;
