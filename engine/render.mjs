@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? a.concat([[v.slice(2), arr[i + 1]]]) : a), []));
 const root = path.dirname(new URL(import.meta.url).pathname);
-const fps = +(args.fps || 30), W = +(args.w || 1080), H = +(args.h || 1920);
+const fps = +(args.fps || 30), W = +(args.w || 1080), H = +(args.h || 1920), TS = +(args.timescale || 1);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(req.url.split('?')[0]));
@@ -46,7 +46,7 @@ if (args.stills) {
   const t0 = Date.now();
   for (let i = 0; i < n; i++) {
     const t = from + i / fps;
-    const data = await page.evaluate(([t]) => window.frameJPEG(t, 0.93), [t]);
+    const data = await page.evaluate(([t]) => window.frameJPEG(t, 0.93), [t * TS]);
     if (!proc.stdin.write(Buffer.from(data.split(',')[1], 'base64'))) await new Promise((r) => proc.stdin.once('drain', r));
     if (i % 30 === 0) console.log(`frame ${i}/${n}  ${((Date.now() - t0) / 1000 / (i + 1)).toFixed(2)}s/frame`);
   }
