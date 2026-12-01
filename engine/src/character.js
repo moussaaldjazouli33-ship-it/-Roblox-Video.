@@ -3,12 +3,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvasTex, rng, noise1, lerp } from './util.js';
 
 const faceCache = {};
-function faceTexture(kind) {
-  if (faceCache[kind]) return faceCache[kind];
+function faceTexture(kind, variant = '') {
+  const key = kind + '|' + variant;
+  if (faceCache[key]) return faceCache[key];
   const tex = canvasTex(THREE, 256, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     const zombie = kind.startsWith('zombie');
     const eye = (x, y, rx, ry, pupil = true) => {
+      if (variant === 'b') { ctx.strokeStyle = '#2a1d17'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - ry * 0.2, rx, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); return; }
       ctx.fillStyle = zombie ? '#f2e8c8' : '#ffffff';
       ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
       if (pupil) {
@@ -19,7 +21,7 @@ function faceTexture(kind) {
       }
     };
     const brow = (x1, y1, x2, y2, wdt = 9) => { ctx.strokeStyle = zombie ? '#2b3a22' : '#3a2516'; ctx.lineWidth = wdt; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-    const mouth = (fn) => { ctx.strokeStyle = '#2a1712'; ctx.fillStyle = '#4a1d1a'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); fn(); };
+    const mouth = (fn) => { ctx.strokeStyle = '#2a1712'; ctx.fillStyle = '#4a1d1a'; ctx.lineWidth = 7; ctx.lineCap = 'round'; if (variant === 't') { ctx.fillStyle = '#3b1513'; ctx.beginPath(); ctx.ellipse(129, 186, 17, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#e0605a'; ctx.beginPath(); ctx.ellipse(129, 192, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); return { stroke() {} }; } ctx.beginPath(); fn(); };
     switch (kind) {
       case 'neutral':
         eye(88, 118, 17, 22); eye(168, 118, 17, 22);
@@ -100,7 +102,7 @@ function faceTexture(kind) {
         break;
     }
   });
-  faceCache[kind] = tex;
+  faceCache[key] = tex;
   return tex;
 }
 
@@ -190,9 +192,9 @@ export function makeCharacter(scene, spec = {}) {
 
   const ch = {
     root, body, hips, torso, neck, head, armL, armR, legL, legR, spec: S,
-    setFace(kind) {
-      if (ch.face === kind) return;
-      const tx = faceTexture(kind); const m = faceMesh.material;
+    setFace(kind, variant = '') {
+      if (ch.face === kind && ch.faceVar === variant) return;
+      const tx = faceTexture(kind, variant); const m = faceMesh.material; ch.faceVar = variant;
       m.map = tx; m.emissiveMap = kind === 'infected' ? tx : null; m.emissive.set(kind === 'infected' ? '#ff6a50' : '#000000'); m.emissiveIntensity = kind === 'infected' ? 2.2 : 0;
       m.needsUpdate = true; ch.face = kind;
     },
@@ -210,6 +212,8 @@ export function makeCharacter(scene, spec = {}) {
     const sit = m.sit ?? 0, bow = m.bow ?? 0, shush = m.shush ?? 0, reachR = m.reachR ?? 0, hold = m.hold ?? 0, swim = m.swim ?? 0;
     const s = Math.sin(ph), c = Math.cos(ph), s2 = Math.sin(ph * 2);
     const breath = Math.sin(t * 2.2) * 0.02;
+    // blinking + talking mouth (texture variants of the current expression)
+    { const bp = (t * 0.9 + S.seed * 0.37) % 3.4; const v = (m.talk ?? 0) > 0.35 ? 't' : (!m.noBlink && bp < 0.13 ? 'b' : ''); if (ch.face) ch.setFace(ch.face, v); }
     // legs
     const legA = s * (0.55 * walk + 0.95 * run) + s * 0.35 * z;
     legL.pivot.rotation.x = legA - crouch * 1.2 - sit * 1.5 + swim * Math.sin(t * 8) * 0.3; legR.pivot.rotation.x = -legA - crouch * 1.2 - sit * 1.5 - swim * Math.sin(t * 8) * 0.3;
@@ -231,10 +235,15 @@ export function makeCharacter(scene, spec = {}) {
     torso.rotation.y = s * (0.06 * walk + 0.1 * run) + look * 0.55;
     torso.rotation.z = z * Math.sin(ph * 0.5) * 0.1;
     hips.rotation.y = -s * 0.08 * (walk + run);
+    hips.rotation.z = s * 0.05 * walk; torso.rotation.z += -s * 0.035 * walk;
+    hips.position.x = Math.sin(t * 0.7 + S.seed) * 0.06 * Math.max(0, 1 - walk - run - sit);
+    const g = m.gesture ?? 0; if (g) { armR.pivot.rotation.x += (Math.sin(t * 3.1 + S.seed) * 0.35 - 0.45) * g; armR.knee.rotation.x += -0.7 * g; armL.pivot.rotation.x += (Math.sin(t * 2.3 + 1) * 0.2 - 0.2) * g; armR.pivot.rotation.z += -0.2 * g; }
     // head
     neck.rotation.y = look * 0.9 + (m.headYaw ?? 0) + noise1(t * 0.6, S.seed) * 0.08 * idle;
     neck.rotation.x = -0.1 * run + (m.headPitch ?? 0) + z * 0.25 * (1 - bow) + cower * 0.2 + bow * 0.45;
     neck.rotation.z = z * 0.35 + noise1(t * 0.8, S.seed + 2) * 0.05;
+    // look-at a world point: head turns (and shoulders a little), clamped
+    if (m.lookAt) { const p = root.position; let yaw = Math.atan2(-(m.lookAt[0] - p.x), -(m.lookAt[2] - p.z)) - root.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); const k = m.lookK ?? 1; yaw = Math.max(-1.2, Math.min(1.2, yaw)) * k; const d = Math.hypot(m.lookAt[0] - p.x, m.lookAt[2] - p.z) + 0.01; const pitch = -Math.atan2(m.lookAt[1] - (p.y + 4.6 * root.scale.y), d) * k; neck.rotation.y += yaw * 0.85; torso.rotation.y += yaw * 0.15; neck.rotation.x += Math.max(-0.6, Math.min(0.6, pitch)); }
   };
   ch.pose({});
   return ch;

@@ -12,7 +12,7 @@ const bx = (p, w, h, d, mat, x, y, z, sh = true) => { const m = new THREE.Mesh(n
 const ramp = (lt, a, b) => smooth((lt - a) / (b - a));
 const FWD = Math.PI, X = 23000, L = Q.living, BD = Q.bed;
 const HX = X + 2.5; // narrator's front door area
-let C = {}, sets = {}, P = {};
+export const C = {}, sets = {}, P = {};
 function place(ch, x, y, z, ry = 0) { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.set(0, ry, 0); ch.root.scale.setScalar(ch.userData.s || 1); }
 function faceTo(ch, x, z) { const p = ch.root.position; ch.root.rotation.y = Math.atan2(-(x - p.x), -(z - p.z)); }
 
@@ -36,20 +36,21 @@ function buildSuburb(scene) {
     const h = new THREE.Group(); h.position.set(X + x, 0, z); h.rotation.y = face > 0 ? 0 : Math.PI; g.add(h);
     rb(h, 12, 9, 10, 0.15, std(col, 0.8), 0, 4.5, 0);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(9.2, 5, 4), std('#5b4a6e', 0.7)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.8); roof.position.y = 11.4; roof.castShadow = true; h.add(roof);
-    bx(h, 2.4, 4.6, 0.3, std(main ? '#c0392b' : '#6b3d1f', 0.6), 2.5, 2.3, 5.05);
+    const hinge = new THREE.Group(); hinge.position.set(1.3, 0, 5.05); h.add(hinge); bx(hinge, 2.4, 4.6, 0.3, std(main ? '#c0392b' : '#6b3d1f', 0.6), 1.2, 2.3, 0); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), std('#fcc419', 0.3, 0.8)); knob.position.set(2.1, 2.3, 0.2); hinge.add(knob);
+    if (main) { const dark = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.6), new THREE.MeshBasicMaterial({ color: '#2a1a12' })); dark.position.set(2.5, 2.3, 4.92); h.add(dark); }
     const winGlass = new THREE.MeshStandardMaterial({ color: '#bfe4ff', roughness: 0.1, metalness: 0.2, emissive: '#2a3a50', emissiveIntensity: 0.2, transparent: true, opacity: 0.45, depthWrite: false });
     for (const wx of [-3, 3]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), winGlass); w.position.set(wx === 3 ? 3.2 : -3, wx === 3 ? 7 : 3.8, 5.06); h.add(w); for (const s of [-1, 1]) bx(h, 0.4, 2.6, 0.15, std('#8b1a2b', 0.6), (wx === 3 ? 3.2 : -3) + s * 1.55, wx === 3 ? 7 : 3.8, 5.1); }
     const cw = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), winGlass); cw.position.set(-3.2, 7, 5.06); h.add(cw); for (const s of [-1, 1]) bx(h, 0.4, 2.6, 0.15, std('#8b1a2b', 0.6), -3.2 + s * 1.55, 7, 5.1);
     bx(h, 6, 0.4, 3, std('#a0703c', 0.7), 2.5, 0.2, 6.5); // porch step
     const curtains = [];
     if (main) for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.4), std('#e64980', 0.9, 0, { side: THREE.DoubleSide })); c.position.set(-3 + s * 0.65, 3.8, 5.0); h.add(c); curtains.push([c, s]); }
-    houses.push(h); return { h, curtains };
+    houses.push(h); return { h, curtains, door: hinge };
   };
   const main = mkHouse(0, -6, '#4a7fc1', 1, true);
   [-34, -17, 17, 34, 51, -51].forEach((x, i) => mkHouse(x, -6, cols[(i + 1) % cols.length], 1));
   [-34, -17, 0, 17, 34].forEach((x, i) => mkHouse(x, 22, cols[(i + 3) % cols.length], -1));
   // bush + trash can under the narrator's window, mailbox at the curb
-  for (const [bxp, bz] of [[-6, 2.5], [-2.2, 2.6], [7, 2.5]]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), std('#2f9e44', 1)); b.position.set(X + bxp, 1.2, bz); b.scale.y = 0.8; b.castShadow = true; g.add(b); }
+  for (const [bxp, bz] of [[-6, -0.2], [-0.6, -0.2], [7, 2.5]]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), std('#2f9e44', 1)); b.position.set(X + bxp, 1.2, bz); b.scale.y = 0.8; b.castShadow = true; g.add(b); }
   const bin = new THREE.Group(); bin.position.set(X - 3, 0, 0.6); g.add(bin); rb(bin, 1.6, 2.4, 1.6, 0.15, std('#2f6f4f', 0.6), 0, 1.2, 0); rb(bin, 1.7, 0.3, 1.7, 0.1, std('#245c41', 0.6), 0, 2.5, 0);
   const mailbox = new THREE.Group(); mailbox.position.set(X + 6, 0, 1.6); g.add(mailbox); bx(mailbox, 0.25, 3, 0.25, std('#6b4226'), 0, 1.5, 0); rb(mailbox, 1.0, 0.9, 1.6, 0.3, std('#e03131', 0.5), 0, 3.3, 0);
   // mountains + hot-air balloons + trees
